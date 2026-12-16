@@ -134,31 +134,31 @@ class Recorder {
 public:
     Recorder() {
         impl::CreateRecorderEvent createEvent;
-        createEvent.post();
+        createEvent.send();
         m_ptr = static_cast<impl::Dummy*>(createEvent.getPtr());
     }
 
     ~Recorder() {
         impl::DeleteRecorderEvent deleteEvent(m_ptr);
-        deleteEvent.post();
+        deleteEvent.send();
     }
 
     bool isValid() const { return m_ptr != nullptr; }
 
     geode::Result<> init(RenderSettings const& settings) {
         impl::InitRecorderEvent initEvent(m_ptr, &settings);
-        initEvent.post();
+        initEvent.send();
         return initEvent.getResult();
     }
 
     void stop() {
-        impl::StopRecorderEvent(m_ptr).post();
+        impl::StopRecorderEvent(m_ptr).send();
     }
 
     geode::Result<> writeFrame(const std::vector<uint8_t>& frameData) {
         static auto writeFrame = [] {
             impl::GetWriteFrameFunctionEvent event;
-            event.post();
+            event.send();
             return event.getFunction();
         }();
         if (!writeFrame) return geode::Err("Failed to call writeFrame function.");
@@ -167,7 +167,7 @@ public:
 
     static std::vector<std::string> getAvailableCodecs() {
         impl::CodecRecorderEvent codecEvent;
-        codecEvent.post();
+        codecEvent.send();
         return codecEvent.getCodecs();
     }
 
@@ -183,7 +183,7 @@ public:
                                          std::filesystem::path const& audioFile,
                                          std::filesystem::path const& outputMp4File) {
         impl::MixVideoAudioEvent mixEvent(videoFile, audioFile, outputMp4File);
-        mixEvent.post();
+        mixEvent.send();
         return mixEvent.getResult();
     }
 
@@ -191,7 +191,7 @@ public:
                                        const std::vector<float>& raw,
                                        std::filesystem::path const& outputMp4File) {
         impl::MixVideoRawEvent mixEvent(videoFile, raw, outputMp4File);
-        mixEvent.post();
+        mixEvent.send();
         return mixEvent.getResult();
     }
 };
