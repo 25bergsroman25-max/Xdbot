@@ -1,7 +1,7 @@
 #pragma once
 #include "../includes.hpp"
 
-class SaveMacroLayer : public geode::Popup<> {
+class SaveMacroLayer : public geode::Popup {
 
     TextInput* authorInput = nullptr;
     TextInput* descInput = nullptr;
@@ -11,7 +11,7 @@ class SaveMacroLayer : public geode::Popup<> {
 
 private:
 
-    bool setup() override {
+    bool init() override {
         Utils::setBackgroundColor(m_bgSprite);
 
         setTitle("Save Macro");
@@ -70,7 +70,15 @@ private:
 
 public:
 
-    STATIC_CREATE(SaveMacroLayer, 285, 194)
+    static SaveMacroLayer* create() {
+        auto ret = new SaveMacroLayer();
+        if (ret->init()) {
+            ret->autorelease();
+            return ret;
+        }
+        delete ret;
+        return nullptr;
+    }
     
     static void open() {
         if (Global::get().macro.inputs.empty())
