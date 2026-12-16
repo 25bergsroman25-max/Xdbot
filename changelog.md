@@ -1,3 +1,5 @@
+# v2.4.5
+* port on 2.2091
 # v2.4.0
 
 * Remove FFmpeg API dependency.
