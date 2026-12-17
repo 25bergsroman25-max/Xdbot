@@ -1,11 +1,21 @@
+#pragma once
+
 #include "../includes.hpp"
 #include "../hacks/show_trajectory.hpp"
 
-class TrajectorySettingsLayer : public geode::Popup<>, public ColorPickPopupDelegate, public TextInputDelegate {
+class TrajectorySettingsLayer : public geode::Popup {
 
 public:
 
-	STATIC_CREATE(TrajectorySettingsLayer, 250, 180)
+	static TrajectorySettingsLayer* create() {
+		auto ret = new TrajectorySettingsLayer();
+		if (ret->init()) {
+			ret->autorelease();
+			return ret;
+		}
+		delete ret;
+		return nullptr;
+	}
 	
 	void open(CCObject*) {
 		create()->show();
@@ -17,32 +27,33 @@ private:
 	ColorChannelSprite* color2 = nullptr;
 
 	TextInput* input = nullptr;
-	
-    bool setup() override {
-        setTitle("Show Trajectory");
 
-    	Utils::setBackgroundColor(m_bgSprite);
+	bool init() override {
+		if (!Popup::init(250, 180))
+			return false;
 
-        CCSprite* spriteOn = CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png");
-        CCSprite* spriteOff = CCSprite::createWithSpriteFrameName("GJ_checkOff_001.png");
+		setTitle("Show Trajectory");
 
-        CCLabelBMFont* lbl = CCLabelBMFont::create("Both Sides", "bigFont.fnt");
+		CCSprite* spriteOn = CCSprite::createWithSpriteFrameName("GJ_checkOn_001.png");
+		CCSprite* spriteOff = CCSprite::createWithSpriteFrameName("GJ_checkOff_001.png");
+
+		CCLabelBMFont* lbl = CCLabelBMFont::create("Both Sides", "bigFont.fnt");
 		lbl->setPosition({m_size.width - 68, 77});
 		lbl->setScale(0.35f);
 		m_mainLayer->addChild(lbl);
 
-        CCMenuItemToggler* toggle = CCMenuItemToggler::create(spriteOff, spriteOn, this, menu_selector(TrajectorySettingsLayer::onToggle));
+		CCMenuItemToggler* toggle = CCMenuItemToggler::create(spriteOff, spriteOn, this, menu_selector(TrajectorySettingsLayer::onToggle));
 		toggle->setPosition({m_size.width - 68, 56});
 		toggle->setScale(0.5f);
 		toggle->toggle(Mod::get()->getSavedValue<bool>("macro_trajectory_both_sides"));
-        m_buttonMenu->addChild(toggle);
+		m_buttonMenu->addChild(toggle);
 
-        lbl = CCLabelBMFont::create("Primary Color", "bigFont.fnt");
+		lbl = CCLabelBMFont::create("Primary Color", "bigFont.fnt");
 		lbl->setPosition({68, 126});
 		lbl->setScale(0.35f);
 		m_mainLayer->addChild(lbl);
 
-        lbl = CCLabelBMFont::create("Secondary Color", "bigFont.fnt");
+		lbl = CCLabelBMFont::create("Secondary Color", "bigFont.fnt");
 		lbl->setPosition({m_size.width - 68, 126});
 		lbl->setScale(0.35f);
 		m_mainLayer->addChild(lbl);
@@ -56,7 +67,7 @@ private:
 		input->setPosition({68, 56});
 		input->setScale(0.65f);
 		input->getInputNode()->setAllowedChars("0123456789");
-		input->getInputNode()->setDelegate(this);
+		input->setCallback([this](const std::string&) { textChanged(nullptr); });
 		input->setString(Mod::get()->getSavedValue<std::string>("trajectory_length").c_str());
 		m_mainLayer->addChild(input);
 
@@ -98,7 +109,7 @@ private:
 		m_buttonMenu->addChild(btn);
 
 		return true;
-    }
+	}
 
 	void onToggle(CCObject* obj) {
 		CCMenuItemToggler* toggle = static_cast<CCMenuItemToggler*>(obj);
@@ -124,7 +135,7 @@ private:
 		popup->show();
 	}
 
-	void updateColor(const cocos2d::ccColor4B&) override {
+	void updateColor(const cocos2d::ccColor4B&) {
 		ShowTrajectory& t = ShowTrajectory::get();
 		t.color1 = ccc4FFromccc3B(color1->getColor());
 		t.color2 = ccc4FFromccc3B(color2->getColor());
@@ -134,7 +145,7 @@ private:
 		Mod::get()->setSavedValue("trajectory_color2", ShowTrajectory::ccc3BFromccc4F(t.color2));
 	}
 
-	void textChanged(CCTextInputNode*) override {
+	void textChanged(CCTextInputNode*) {
 		std::string str = input->getString();
 		int length = geode::utils::numFromString<int>(str).unwrapOr(0);
 
