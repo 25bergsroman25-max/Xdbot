@@ -31,7 +31,7 @@ const float ySettingPositions[6]{
 	76.5f, 47.5f, 18.5f, -11.5f, -40.5f, -69.5f
 };
 
-class RecordLayer : public geode::Popup<>, public TextInputDelegate {
+class RecordLayer : public geode::Popup {
 public:
 	CCMenuItemToggler* recording = nullptr;
 	CCMenuItemToggler* playing = nullptr;
@@ -73,22 +73,30 @@ public:
 
 protected:
 
-	bool setup() override;
+	bool init() override;
 
-	~RecordLayer() override {
-		cocos2d::CCTouchDispatcher::get()->unregisterForcePrio(this);
-	    Global::get().layer = nullptr;
+	~RecordLayer() {
+		cocos2d::CCTouchDispatcher::get()->unregisterForcePrio(static_cast<cocos2d::CCObject*>(this));
+		Global::get().layer = nullptr;
 	}
 
 public:
 
 	static std::string getTPSString();
-	
-	STATIC_CREATE(RecordLayer, 455, 271)
-	
-	virtual void onClose(cocos2d::CCObject*) override;
 
-	void textChanged(CCTextInputNode* node) override;
+	static RecordLayer* create() {
+		auto ret = new RecordLayer();
+		if (ret->init()) {
+			ret->autorelease();
+			return ret;
+		}
+		delete ret;
+		return nullptr;
+	}
+
+	virtual void onClose(cocos2d::CCObject*);
+
+	void textChanged(CCTextInputNode* node);
 
 	void checkSpeedhack();
 
