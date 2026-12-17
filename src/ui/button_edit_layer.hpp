@@ -20,15 +20,23 @@ struct MovingButton {
     cocos2d::CCPoint offset = ccp(0, 0);
 };
 
-class ButtonEditLayer : public geode::Popup<> {
+class ButtonEditLayer : public geode::Popup {
 
 private:
     
-    bool setup() override;
+    bool init() override;
 
 public:
 
-    STATIC_CREATE(ButtonEditLayer, 200, 131)
+    static ButtonEditLayer* create() {
+        auto ret = new ButtonEditLayer();
+        if (ret->init()) {
+            ret->autorelease();
+            return ret;
+        }
+        delete ret;
+        return nullptr;
+    }
     
     Mod* mod = nullptr;
     CCMenu* menu = nullptr;
