@@ -1,6 +1,8 @@
+#pragma once
+
 #include "../includes.hpp"
 
-class AutoSaveLayer : public geode::Popup<>, public TextInputDelegate {
+class AutoSaveLayer : public geode::Popup {
 
 private:
 
@@ -11,18 +13,11 @@ private:
 	CCLabelBMFont* intervalLbl = nullptr;
 	CCLabelBMFont* intervalLbl2 = nullptr;
 
-	STATIC_CREATE(AutoSaveLayer, 250, 190)
+	bool init() override {
+		if (!Popup::init(250, 190))
+			return false;
 
-	void textChanged(CCTextInputNode*) override {
-		std::string str = intervalInput->getString();
-		float mins = geode::utils::numFromString<float>(str).unwrapOr(0.f);
-
-		Global::get().autosaveInterval = static_cast<int>(mins * 60);
-		Mod::get()->setSavedValue("autosave_interval", str);
-	}
-	
-    bool setup() override {
-        setTitle("AutoSave");
+		setTitle("AutoSave");
 		m_title->setScale(0.575f);
 		m_title->setPositionY(171);
 
@@ -60,9 +55,9 @@ private:
 		intervalInput->setPosition({169, 130});
 		intervalInput->setScale(0.675f);
 		intervalInput->setString(Mod::get()->getSavedValue<std::string>("autosave_interval").c_str());
-		intervalInput->getInputNode()->setDelegate(this);
 		intervalInput->getInputNode()->setAllowedChars("0123456789.");
 		intervalInput->getInputNode()->setMaxLabelLength(4);
+		intervalInput->setCallback([this](const std::string&) { textChanged(nullptr); });
 		m_mainLayer->addChild(intervalInput);
 
 		intervalToggle = CCMenuItemToggler::create(
@@ -108,7 +103,15 @@ private:
 		updateInputs();
 
 		return true;
-    }
+	}
+
+	void textChanged(CCTextInputNode*) {
+		std::string str = intervalInput->getString();
+		float mins = geode::utils::numFromString<float>(str).unwrapOr(0.f);
+
+		Global::get().autosaveInterval = static_cast<int>(mins * 60);
+		Mod::get()->setSavedValue("autosave_interval", str);
+	}
 
 	void onToggle(CCObject*) {
 		Loader::get()->queueInMainThread([this] {
@@ -134,11 +137,20 @@ private:
 			intervalInput->getInputNode()->onClickTrackNode(false);
 			intervalInput->getInputNode()->m_cursor->setVisible(false);
 		}
-
 	}
 
 public:
-	
+
+	static AutoSaveLayer* create() {
+		auto ret = new AutoSaveLayer();
+		if (ret->init()) {
+			ret->autorelease();
+			return ret;
+		}
+		delete ret;
+		return nullptr;
+	}
+
 	void open(CCObject*) {
 		create()->show();
 	}
