@@ -1,6 +1,8 @@
+#pragma once
+
 #include "../includes.hpp"
 
-class AutoclickerLayer : public geode::Popup<>, public TextInputDelegate {
+class AutoclickerLayer : public geode::Popup {
 
 private:
 
@@ -23,30 +25,11 @@ private:
 	CCMenuItemToggler* toggleP1 = nullptr;
 	CCMenuItemToggler* toggleP2 = nullptr;
 
-	STATIC_CREATE(AutoclickerLayer, 250, 240)
+	bool init() override {
+		if (!Popup::init(250, 240))
+			return false;
 
-	void textChanged(CCTextInputNode*) override {
-		auto& g = Global::get();
-		g.holdFor = geode::utils::numFromString<int>(holdInput->getString()).unwrapOr(0);
-		g.releaseFor = geode::utils::numFromString<int>(releaseInput->getString()).unwrapOr(0);
-		g.holdFor2 = geode::utils::numFromString<int>(holdInput2->getString()).unwrapOr(0);
-		g.releaseFor2 = geode::utils::numFromString<int>(releaseInput2->getString()).unwrapOr(0);
-
-		g.mod->setSavedValue("autoclicker_hold_for", g.holdFor);
-		g.mod->setSavedValue("autoclicker_release_for", g.releaseFor);
-		g.mod->setSavedValue("autoclicker_hold_for2", g.holdFor2);
-		g.mod->setSavedValue("autoclicker_release_for2", g.releaseFor2);
-
-		float dt = 1.f / Global::getTPS();
-
-		holdLbl->setString(fmt::format("{:.3f}s", dt * g.holdFor).c_str());
-		releaseLbl->setString(fmt::format("{:.3f}s", dt * g.releaseFor).c_str());
-		holdLbl2->setString(fmt::format("{:.3f}s", dt * g.holdFor2).c_str());
-		releaseLbl2->setString(fmt::format("{:.3f}s", dt * g.releaseFor2).c_str());
-	}
-	
-    bool setup() override {
-        setTitle("Autoclicker");
+		setTitle("Autoclicker");
 		m_title->setScale(0.625f);
 		m_title->setPositionY(224);
 
@@ -82,20 +65,18 @@ private:
 		holdInput = TextInput::create(50, "Frames", "chatFont.fnt");
 		holdInput->setPosition({72, 150});
 		holdInput->setString(std::to_string(Mod::get()->getSavedValue<int64_t>("autoclicker_hold_for")).c_str());
-		holdInput->getInputNode()->setDelegate(this);
 		holdInput->getInputNode()->setAllowedChars("0123456789");
 		holdInput->getInputNode()->setMaxLabelLength(4);
+		holdInput->setCallback([this](const std::string&) { textChanged(nullptr); });
 		m_mainLayer->addChild(holdInput);
 
 		releaseInput = TextInput::create(50, "Frames", "chatFont.fnt");
 		releaseInput->setPosition({x, 150});
 		releaseInput->setString(std::to_string(Mod::get()->getSavedValue<int64_t>("autoclicker_release_for")).c_str());
-		releaseInput->getInputNode()->setDelegate(this);
 		releaseInput->getInputNode()->setAllowedChars("0123456789");
 		releaseInput->getInputNode()->setMaxLabelLength(4);
+		releaseInput->setCallback([this](const std::string&) { textChanged(nullptr); });
 		m_mainLayer->addChild(releaseInput);
-
-		// ------------------------
 
 		lbl = CCLabelBMFont::create("Player 2", "goldFont.fnt");
 		lbl->setPosition({m_size.width / 2, 115});
@@ -127,17 +108,17 @@ private:
 		holdInput2 = TextInput::create(50, "Frames", "chatFont.fnt");
 		holdInput2->setPosition({72, 70});
 		holdInput2->setString(std::to_string(Mod::get()->getSavedValue<int64_t>("autoclicker_hold_for2")).c_str());
-		holdInput2->getInputNode()->setDelegate(this);
 		holdInput2->getInputNode()->setAllowedChars("0123456789");
 		holdInput2->getInputNode()->setMaxLabelLength(4);
+		holdInput2->setCallback([this](const std::string&) { textChanged(nullptr); });
 		m_mainLayer->addChild(holdInput2);
 
 		releaseInput2 = TextInput::create(50, "Frames", "chatFont.fnt");
 		releaseInput2->setPosition({x, 70});
 		releaseInput2->setString(std::to_string(Mod::get()->getSavedValue<int64_t>("autoclicker_release_for2")).c_str());
-		releaseInput2->getInputNode()->setDelegate(this);
 		releaseInput2->getInputNode()->setAllowedChars("0123456789");
 		releaseInput2->getInputNode()->setMaxLabelLength(4);
+		releaseInput2->setCallback([this](const std::string&) { textChanged(nullptr); });
 		m_mainLayer->addChild(releaseInput2);
 
 		toggleP1 = CCMenuItemToggler::create(
@@ -172,7 +153,27 @@ private:
 		updateInputs();
 
 		return true;
-    }
+	}
+
+	void textChanged(CCTextInputNode*) {
+		auto& g = Global::get();
+		g.holdFor = geode::utils::numFromString<int>(holdInput->getString()).unwrapOr(0);
+		g.releaseFor = geode::utils::numFromString<int>(releaseInput->getString()).unwrapOr(0);
+		g.holdFor2 = geode::utils::numFromString<int>(holdInput2->getString()).unwrapOr(0);
+		g.releaseFor2 = geode::utils::numFromString<int>(releaseInput2->getString()).unwrapOr(0);
+
+		g.mod->setSavedValue("autoclicker_hold_for", g.holdFor);
+		g.mod->setSavedValue("autoclicker_release_for", g.releaseFor);
+		g.mod->setSavedValue("autoclicker_hold_for2", g.holdFor2);
+		g.mod->setSavedValue("autoclicker_release_for2", g.releaseFor2);
+
+		float dt = 1.f / Global::getTPS();
+
+		holdLbl->setString(fmt::format("{:.3f}s", dt * g.holdFor).c_str());
+		releaseLbl->setString(fmt::format("{:.3f}s", dt * g.releaseFor).c_str());
+		holdLbl2->setString(fmt::format("{:.3f}s", dt * g.holdFor2).c_str());
+		releaseLbl2->setString(fmt::format("{:.3f}s", dt * g.releaseFor2).c_str());
+	}
 
 	void onToggle(CCObject*) {
 		Loader::get()->queueInMainThread([this] {
@@ -234,6 +235,16 @@ private:
 	}
 
 public:
+
+	static AutoclickerLayer* create() {
+		auto ret = new AutoclickerLayer();
+		if (ret->init()) {
+			ret->autorelease();
+			return ret;
+		}
+		delete ret;
+		return nullptr;
+	}
 	
 	void open(CCObject*) {
 		create()->show();
